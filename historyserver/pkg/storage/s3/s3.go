@@ -339,15 +339,17 @@ func New(c *config) (*RayLogsHandler, error) {
 		Timeout: 5 * time.Second,
 	}
 
-	// Create AWS session
-	sess, err := session.NewSession(&aws.Config{
-		Credentials:      credentials.NewStaticCredentials(c.S3ID, c.S3Secret, c.S3Token),
+	cfg := &aws.Config{
 		Endpoint:         aws.String(c.S3Endpoint),
 		Region:           aws.String(c.S3Region),
 		HTTPClient:       httpClient,
 		DisableSSL:       c.DisableSSL,
 		S3ForcePathStyle: c.S3ForcePathStyle, // IMPORTANT: Required for MinIO
-	})
+	}
+	if c.S3ID != "" && c.S3Secret != "" {
+		cfg.Credentials = credentials.NewStaticCredentials(c.S3ID, c.S3Secret, c.S3Token)
+	}
+	sess, err := session.NewSession(cfg)
 	if err != nil {
 		logrus.Fatalf("Create aws session error %v", err)
 	}
